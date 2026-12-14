@@ -86,6 +86,7 @@ button { cursor: pointer; }
 .stage { position: relative; min-width: 0; }
 .win {
   --sbw: 360px;
+  position: relative;
   display: grid; grid-template-columns: var(--sbw) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
   height: 680px; border: 1px solid var(--stroke); border-radius: 10px; overflow: hidden;
   background: var(--bg-canvas); box-shadow: var(--shadow);
@@ -108,6 +109,12 @@ button { cursor: pointer; }
 .tab:hover { background: var(--bg-hover); color: var(--hi); }
 .tab[aria-selected="true"] { color: var(--hi); border-bottom-color: var(--brand); }
 .tab .n { font: 400 11px/1 var(--mono); color: var(--lo); }
+.tab .chev { margin-left: -2px; padding: 2px 3px; border-radius: 4px; color: var(--mid); font-size: 10px; }
+.tab .chev:hover { background: var(--bg-hover); color: var(--hi); }
+/* Le menu d'un onglet de cluster (KoA 1.62, épic 268) : les gestes du cluster, là où est le cluster. */
+.menuong { position: absolute; z-index: 20; min-width: 200px; padding: 4px; background: var(--bg-app); border: 1px solid var(--stroke); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.menuong button { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--hi); padding: 7px 10px; border-radius: 5px; font: 12px/1.2 var(--ui); }
+.menuong button:hover { background: var(--bg-hover); }
 .tab .bw { color: var(--s-wait); } .tab .be { color: var(--s-err); } .tab .br { color: var(--s-run); } .tab .bs { color: var(--s-start); }
 .cathead .tous { border: 1px solid var(--stroke); background: var(--bg-panel); border-radius: 8px; padding: 7px 12px; color: var(--mid); }
 .cathead .tous[aria-pressed="true"] { background: var(--brand); color: var(--bg-app); border-color: var(--brand); }
@@ -383,7 +390,7 @@ button { cursor: pointer; }
   .toast .bar { animation: none; }
 }
 
-/* La Cantina et le coffre (KoA 1.20, 1.21) : deux pages du panneau, ouvertes depuis la barre de titre. */
+/* La Cantina et le coffre (KoA 1.20, 1.21) : deux pages du panneau. La Cantina s'ouvre de la barre de titre, le coffre du menu de l'onglet de son cluster (1.62). */
 .titlebar .tbn { width: auto; padding: 0 10px; font-size: 12px; }
 .titlebar .tbn[aria-pressed="true"] { background: var(--bg-hover); color: var(--hi); }
 .pg { flex: 1; min-height: 0; overflow-y: auto; background: var(--bg-canvas); padding: 16px 20px 22px; display: grid; align-content: start; gap: 12px; }
@@ -453,12 +460,12 @@ button { cursor: pointer; }
         <span class="tt">KoA</span><span class="ts">Kingdom of Agents</span>
         <span class="sp"></span>
         <button type="button" class="tbn" id="tbCantina" aria-pressed="false" title="La Cantina : les tables où vos agents se parlent">Cantina</button>
-        <button type="button" class="tbn" id="tbCoffre" aria-pressed="false" title="Le coffre du cluster de l'espace ouvert">Coffre</button>
         <button type="button" class="bell" id="tbBell" title="Notifications : tout ce que KoA a dit" aria-label="Centre des notifications" aria-expanded="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11z"/><path d="M6.5 14a1.5 1.5 0 0 0 3 0"/></svg><span class="badge" id="bellBadge" hidden></span></button>
         <button type="button" id="tbMin" title="Réduire : le dock prend le relais" aria-label="Réduire la fenêtre">–</button>
       </div>
       <div class="centre" id="centre" hidden aria-label="Centre des notifications"></div>
       <div class="tabs" id="tabs" role="tablist" aria-label="Espaces"></div>
+      <div class="menuong" id="menuOng" hidden role="menu" aria-label="Actions du cluster"></div>
       <aside class="sidebar">
         <div class="sbhead"><h2>Sessions</h2><span id="count"></span></div>
         <div class="cards" id="cards"></div>
@@ -499,7 +506,7 @@ button { cursor: pointer; }
         <div class="view" id="vCoffre" hidden>
           <div class="pg">
             <div class="pghead">
-              <h2>Coffre du cluster produit</h2>
+              <h2 id="coffreTitre">Coffre du cluster produit</h2>
               <div class="sub">Ce qu'aucun dépôt ne doit tracker. Les agents du cluster le déposent dans leur distro sans en voir la valeur ; ils publient ce qu'ils créent ; une seed y puise en naissant.</div>
             </div>
             <div class="items" id="items"></div>
@@ -591,7 +598,7 @@ button { cursor: pointer; }
         <li data-k="raccourci"><span class="box"></span>Créez un raccourci rangé dans un cluster&nbsp;: sa carte se dessine pendant la saisie.</li>
         <li data-k="plan"><span class="box"></span>Validez le plan que l'orchestrateur vous soumet à la Cantina&nbsp;: rien ne part avant.</li>
         <li data-k="audit"><span class="box"></span>Auditez la table du chantier, puis arrêtez l'audit et lisez sa rétrospective.</li>
-        <li data-k="coffre"><span class="box"></span>Ouvrez le coffre du cluster et révélez un secret&nbsp;: c'est noté au journal.</li>
+        <li data-k="coffre"><span class="box"></span>Ouvrez le coffre d'un cluster par le menu de son onglet (⌄ ou clic droit), et révélez un secret&nbsp;: c'est noté au journal.</li>
       </ul>
       <div class="score" id="score"></div>
     </div>
@@ -985,8 +992,11 @@ function renderTabs() {
   };
   $('#tabs').innerHTML = ESPACES.map(cl => {
     const p = parts(cl);
+    // L'onglet ouvert d'un cluster porte un chevron : son menu (KoA 1.62). Le poste n'est pas un cluster, il n'en a pas.
+    const chev = cl === esp && cl !== 'poste'
+      ? `<span class="chev" data-menu="${cl}" role="button" aria-label="Actions du cluster ${esc(NOMS[cl])}" title="Actions du cluster ${esc(NOMS[cl])} : coffre, table — ou clic droit sur l'onglet">⌄</span>` : '';
     return `<button type="button" class="tab" role="tab" data-esp="${cl}" aria-selected="${cl === esp}" title="${esc(NOMS[cl])} — ${esc(p.mots)}">` +
-      `<span>${esc(NOMS[cl])}</span>${p.b}<span class="n">${p.n}</span></button>`;
+      `<span>${esc(NOMS[cl])}</span>${p.b}<span class="n">${p.n}</span>${chev}</button>`;
   }).join('');
 }
 function ouvrirEspace(cl, id) {
@@ -998,9 +1008,36 @@ function ouvrirEspace(cl, id) {
   renderSidebar(); renderPane();
 }
 $('#tabs').addEventListener('click', e => {
+  const m = e.target.closest('[data-menu]');
+  if (m) { e.stopPropagation(); ouvrirMenuOnglet(m.closest('button[data-esp]'), m.dataset.menu); return; }
   const b = e.target.closest('button[data-esp]'); if (!b) return;
   if (b.dataset.esp !== esp) ouvrirEspace(b.dataset.esp);
 });
+$('#tabs').addEventListener('contextmenu', e => {
+  const b = e.target.closest('button[data-esp]'); if (!b || b.dataset.esp === 'poste') return;
+  e.preventDefault();
+  ouvrirMenuOnglet(b, b.dataset.esp);
+});
+// Le menu d'onglet : les gestes du cluster sous son nom, au lieu de boutons dans l'entête (épic 268).
+function ouvrirMenuOnglet(onglet, cl) {
+  const menu = $('#menuOng'), win = $('#win').getBoundingClientRect(), r = onglet.getBoundingClientRect();
+  menu.innerHTML = `<button type="button" role="menuitem" data-geste="coffre">Ouvrir le coffre</button>` +
+    `<button type="button" role="menuitem" data-geste="cantina">Sa table à la Cantina</button>`;
+  menu.dataset.cl = cl;
+  menu.style.left = `${r.left - win.left}px`; menu.style.top = `${r.bottom - win.top + 2}px`;
+  menu.hidden = false;
+}
+const fermerMenuOnglet = () => { $('#menuOng').hidden = true; };
+$('#menuOng').addEventListener('click', e => {
+  const g = e.target.closest('[data-geste]'); if (!g) return;
+  const cl = $('#menuOng').dataset.cl;
+  fermerMenuOnglet();
+  if (cl !== esp) ouvrirEspace(cl);
+  view = g.dataset.geste;
+  renderSidebar(); renderPane();
+});
+document.addEventListener('click', e => { if (!e.target.closest('#menuOng')) fermerMenuOnglet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fermerMenuOnglet(); });
 function urgent() {
   return [...sessions].sort((a, b) => ETATS[a.state].p - ETATS[b.state].p || a.since - b.since)[0];
 }
@@ -1041,7 +1078,6 @@ function renderPane() {
   $('#vCantina').hidden = view !== 'cantina';
   $('#vCoffre').hidden = view !== 'coffre';
   $('#tbCantina').setAttribute('aria-pressed', String(view === 'cantina'));
-  $('#tbCoffre').setAttribute('aria-pressed', String(view === 'coffre'));
   $('#vSession').hidden = view !== 'session' || !s;
   $('#vEmpty').hidden = view !== 'session' || !!s;
   if (view === 'cantina') renderFil();
@@ -1503,6 +1539,7 @@ const COFFRE = [
   { id: 'jeton-forge', ds: 'jeton de lecture de la forge, pour les agents', champs: [['jeton', 'forge_r0_8c41…e2a7']] },
 ];
 function renderCoffre() {
+  $('#coffreTitre').textContent = `Coffre du cluster ${NOMS[esp === 'poste' ? 'produit' : esp]}`;
   $('#items').innerHTML = COFFRE.map(it => `
     <div class="item">
       <span class="id">${esc(it.id)}</span>
@@ -1525,7 +1562,6 @@ function basculer(v) {
   renderSidebar(); renderPane();
 }
 $('#tbCantina').addEventListener('click', () => basculer('cantina'));
-$('#tbCoffre').addEventListener('click', () => basculer('coffre'));
 
 // ——— Largeurs ———
 $('#tiers').addEventListener('click', e => {

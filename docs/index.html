@@ -365,6 +365,16 @@ button { cursor: pointer; }
 .centre .sec { color: var(--lo); font-size: 11px; font-weight: 600; letter-spacing: .08em; margin: 10px 0 6px; }
 .centre .toast { animation: none; box-shadow: none; margin-bottom: 6px; }
 .centre .vide { color: var(--lo); font-size: 12px; }
+/* KoA 1.67 : un agent arrêté sur un refus. L'action se compte à part, en or, et se règle au centre. */
+.titlebar .bell:has(.act:not([hidden])) { margin-left: 26px; }
+.titlebar .bell .badge.act { right: auto; left: -20px; white-space: nowrap; background: var(--gold); color: var(--on-gold); }
+.toast.att { --c: var(--s-wait); }
+.toast.att .d { color: var(--mid); font-weight: 400; }
+.toast.att form { display: grid; gap: 6px; }
+.toast.att input { background: var(--bg-panel); border: 1px solid var(--stroke-hi); border-radius: 6px; color: var(--hi); padding: 5px 8px; font: inherit; }
+.toast.att .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.toast.att .acts .or { border: 0; background: var(--gold); color: var(--on-gold); font-weight: 600; }
+.card.bloque .r4 .st { color: var(--s-wait); }
 @keyframes tin { from { transform: translateY(-6px); opacity: 0; } }
 
 /* Sous la fenêtre */
@@ -476,7 +486,7 @@ button { cursor: pointer; }
         <span class="tt">KoA</span><span class="ts">Kingdom of Agents</span>
         <span class="sp"></span>
         <button type="button" class="tbn" id="tbCantina" aria-pressed="false" title="La Cantina : les tables où vos agents se parlent">Cantina</button>
-        <button type="button" class="bell" id="tbBell" title="Notifications : tout ce que KoA a dit" aria-label="Centre des notifications" aria-expanded="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11z"/><path d="M6.5 14a1.5 1.5 0 0 0 3 0"/></svg><span class="badge" id="bellBadge" hidden></span></button>
+        <button type="button" class="bell" id="tbBell" title="Notifications : tout ce que KoA a dit" aria-label="Centre des notifications" aria-expanded="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11z"/><path d="M6.5 14a1.5 1.5 0 0 0 3 0"/></svg><span class="badge act" id="bellActions" hidden></span><span class="badge" id="bellBadge" hidden></span></button>
         <button type="button" id="tbMin" title="Réduire : le dock prend le relais" aria-label="Réduire la fenêtre">–</button>
       </div>
       <div class="centre" id="centre" hidden aria-label="Centre des notifications"></div>
@@ -606,6 +616,7 @@ button { cursor: pointer; }
       <ul id="try">
         <li data-k="allow"><span class="box"></span>Autorisez ou refusez une demande depuis sa vignette, sans ouvrir la session.</li>
         <li data-k="reply"><span class="box"></span>Relancez la session en erreur en lui répondant depuis sa vignette.</li>
+        <li data-k="refus"><span class="box"></span>Un agent s'arrête sur un geste refusé&nbsp;: répondez-lui depuis la cloche.</li>
         <li data-k="dock"><span class="box"></span>Réduisez la fenêtre, puis répondez à une demande depuis le dock.</li>
         <li data-k="tiers"><span class="box"></span>Changez la largeur de la barre&nbsp;: elle montre plus ou moins selon la place.</li>
         <li data-k="catalogue"><span class="box"></span>Ouvrez une nouvelle session depuis le catalogue.</li>
@@ -725,6 +736,13 @@ const SCRIPTS = {
     { w: 2200 },
     { err: { court: 'API Error: 529 Overloaded', long: 'API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}' } },
   ],
+  docs: s => [
+    { w: 9000 }, { p: 'Publie le guide sur main' }, { st: 'running' }, { d: 'Pousse le guide sur main' }, { w: 1800 },
+    { o: [T.tool('Bash', 'git push origin main'), T.res('<span class="r">Permission to use Bash with command git push origin main has been denied.</span>')] },
+    { w: 900 },
+    { say: "Le push vers main m'est refusé par une règle. Le guide est committé en local, rien n'est publié.", t: '6s' },
+    { refus: { cmd: 'git push origin main', regle: 'Bash(git push *)', fichier: '/home/admin/.claude/settings.json' } },
+  ],
   site: s => [
     { w: 2600 }, { p: 'Convertis les images du hero en AVIF, avec un repli JPEG' }, { st: 'running' },
     { d: 'Recense les images du hero' }, { w: 1300 },
@@ -747,6 +765,12 @@ const SCRIPTS = {
 
 // La réponse à la session en erreur reprend son travail ; les autres reçoivent une réponse générique.
 const REPLIES = {
+  docs: text => [
+    { p: `KoA : réponse de l'opérateur — ${text} — C'est une réponse, pas une permission : elle ne lève aucun refus de Claude Code.` },
+    { st: 'running' }, { d: 'Prépare la relecture du guide' }, { w: 1300 },
+    { o: [T.tool('Bash', 'git show --stat HEAD'), T.res('docs/installation.md | 169 ++++++----')] }, { w: 1100 },
+    { say: "Compris, je ne retente pas le push. Le guide reste committé en local, prêt pour votre relecture.", t: '9s' },
+  ],
   mig: text => [
     { p: text }, { st: 'running' }, { d: 'Relance la vérification à blanc' }, { w: 1300 },
     { o: [T.tool('Bash', 'npm run migrate:dry -- --target=copie-prod'),
@@ -875,6 +899,12 @@ async function step(s, st) {
     out(s, [T.msg(st.say), T.done(st.t || '30s')]);
     return setState(s, 'idle');
   }
+  if (st.refus) {
+    s.attente = { ...st.refus, depuis: Date.now() };
+    updCard(s); badge();
+    toast(`${s.name} est arrêté sur un geste refusé : ${st.refus.cmd}`, s);
+    return;
+  }
   if (st.ask) {
     s.ask = st.ask;
     out(s, [st.ask.box]);
@@ -922,8 +952,10 @@ function reply(s, text, src) {
   if (s.busy || s.state === 'running' || s.state === 'starting') {
     toast(`${s.name} travaille encore. Réessayez quand elle sera inactive.`); return false;
   }
-  const steps = (REPLIES[s.id] && s.state === 'error') ? REPLIES[s.id](text) : generic(s, text);
+  const steps = (REPLIES[s.id] && (s.state === 'error' || s.attente)) ? REPLIES[s.id](text) : generic(s, text);
   if (s.state === 'error' && src === 'card') done('reply');
+  // Une réponse, d'où qu'elle vienne, lève l'attente.
+  if (s.attente) { s.attente = null; badge(); done('refus'); }
   run(s, steps);
   return true;
 }
@@ -1008,7 +1040,8 @@ function updCard(s) {
   $('.path', el).textContent = midTrunc(s.path, TRUNC[tier]);
   $('.path', el).title = s.path;
   $('.r3', el).innerHTML = gitHtml(s.git);
-  $('.st', el).textContent = ETATS[s.state].lib;
+  $('.st', el).textContent = s.attente ? 'Bloqué' : ETATS[s.state].lib;
+  el.classList.toggle('bloque', !!s.attente);
   $('.dur', el).textContent = dur(s);
   $('.mode', el).textContent = s.mode;
   const d = $('.desc', el), l = $('.last', el);
@@ -1418,7 +1451,27 @@ function toast(text, s) {
   if (!$('#centre').hidden) ouvrirCentre();
 }
 function lire(n) { if (!n.lue) { n.lue = true; nonLues--; badge(); } }
-function badge() { const b = $('#bellBadge'); b.textContent = nonLues; b.hidden = nonLues === 0; }
+function badge() {
+  const b = $('#bellBadge'); b.textContent = nonLues; b.hidden = nonLues === 0;
+  const a = $('#bellActions'), n = sessions.filter(s => s.attente).length; a.textContent = `◆ ${n}`; a.hidden = n === 0;
+}
+// La carte d'un agent qui attend : ce qui a été refusé, par quelle règle, et depuis quand. Répondre ne lève pas le refus.
+function carteAttente(s) {
+  const el = document.createElement('div'), a = s.attente, m = Math.floor((Date.now() - a.depuis) / 60e3);
+  el.className = 'toast att';
+  el.innerHTML = `<div class="th"><span class="gl">◆</span><span class="lb">${esc(s.name.toUpperCase())} DEMANDE</span><span>· ${m ? `attend depuis ${m} min` : "à l'instant"}</span></div>`
+    + `<p>${esc(s.name)} est arrêté sur un geste refusé</p>`
+    + `<div class="d">« ${esc(a.cmd)} » : refusé par la règle deny ${esc(a.regle)} de ${esc(a.fichier)}. Un accord de KoA ne la lève pas : retirez-la, ou dites à l'agent quoi faire d'autre.</div>`
+    + `<form hidden><input aria-label="Votre réponse" placeholder="Votre réponse"><span class="d">Une réponse n'est pas une permission : elle ne lève aucun refus.</span></form>`
+    + `<div class="acts"><button type="button" class="or">Répondre…</button><button type="button" data-g="ignorer">Ignorer</button><button type="button" data-g="voir">Voir la session</button></div>`;
+  const f = $('form', el), i = $('input', f);
+  const envoyer = () => { if (reply(s, i.value, 'centre')) ouvrirCentre(); };
+  f.addEventListener('submit', e => { e.preventDefault(); envoyer(); });
+  $('.or', el).addEventListener('click', () => { if (f.hidden) { f.hidden = false; $('.or', el).textContent = 'Répondre'; i.focus(); } else envoyer(); });
+  $('[data-g="ignorer"]', el).addEventListener('click', () => { s.attente = null; badge(); updCard(s); ouvrirCentre(); });
+  $('[data-g="voir"]', el).addEventListener('click', () => { fermerCentre(); select(s.id); });
+  return el;
+}
 function ouvrirCentre() {
   const c = $('#centre');
   const neuves = NOTIFS.filter(n => !n.lue);
@@ -1427,6 +1480,8 @@ function ouvrirCentre() {
   c.innerHTML = `<div class="hd"><h3>Notifications</h3>${NOTIFS.length ? `<button type="button" class="eff">Tout effacer (${NOTIFS.length})</button>` : ''}</div><p class="rs">${resume}</p>`;
   if (NOTIFS.length) $('.eff', c).addEventListener('click', () => effacer(NOTIFS.slice()));
   const section = (nom, liste) => { if (!liste.length) return; c.insertAdjacentHTML('beforeend', `<div class="sec">${nom}</div>`); liste.forEach(n => c.appendChild(carte(n, true))); };
+  const attendent = sessions.filter(s => s.attente);
+  if (attendent.length) { c.insertAdjacentHTML('beforeend', `<div class="sec">À FAIRE · ${attendent.length}</div>`); attendent.forEach(s => c.appendChild(carteAttente(s))); }
   section('NOUVELLES', neuves);
   section('PLUS TÔT', NOTIFS.filter(n => n.lue && !neuves.includes(n)));
   if (!NOTIFS.length) c.insertAdjacentHTML('beforeend', '<p class="vide">Rien à relire.</p>');

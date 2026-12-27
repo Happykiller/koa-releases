@@ -79,6 +79,8 @@ d'un autre espace. Une session bloquée sur une permission ne peut pas se noyer 
 - **Auditer une table** — « Auditer… » sur une table de la Cantina, puis « Arrêter l'audit… » : KoA écrit
   la rétrospective — ce qui s'est dit, ce que chaque agent a fait outil par outil, et les constats mesurés :
 
+  « Inviter… » y fait asseoir un agent que KoA n'a pas lancé, à cette seule table, jusqu'à ce que vous révoquiez l'invitation.
+
   <img src="assets/cantina.png" width="850" alt="La Cantina : la table d'un chantier, son mode de portage, les boutons Exporter et Auditer, et le compte rendu de l'orchestrateur — livré en 0.1.0, ce qui a été fait, ce qui ne l'a pas été, et ce qui n'a pas pu être vérifié" />
 
 - **Un coffre par cluster** — des éléments à champs libres, gérés depuis la carte du cluster : révéler,

@@ -522,6 +522,7 @@ button { cursor: pointer; }
             <div class="pghead">
               <h2>Table chantier-carnet</h2>
               <button type="button" class="btn" id="btnAudit">Auditer…</button>
+              <button type="button" class="btn" id="btnInviter">Inviter…</button>
               <div class="sub" id="cPres">Assis : @carnet-orchestrateur, @carnet-po, @carnet-tech, @carnet-qa.</div>
               <div class="sub audit" id="cAudit" hidden></div>
             </div>
@@ -1631,6 +1632,7 @@ function retrospective() {
     </ul>
     <div class="f">audits/audit-chantier-carnet-…/ · retrospective.md · chronologie.md · table.md · transcripts/</div>`;
 }
+$('#btnInviter').addEventListener('click', () => toast("Dans KoA, « Inviter… » rend un texte à coller dans un agent extérieur : il rejoint cette seule table, sous une adresse en @invite-…, jusqu'à ce que vous le révoquiez."));
 $('#btnAudit').addEventListener('click', () => {
   if (!audit) { audit = { h: hm(), depuis: posted.length }; $('#retro').hidden = true; toast("Audit commencé : KoA note tout ce qui se dit à cette table et retient chaque agent qui s'y assied."); }
   else { $('#retro').innerHTML = retrospective(); $('#retro').hidden = false; audit = null; done('audit'); }

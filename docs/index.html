@@ -18,7 +18,7 @@
   color-scheme: dark;
   --bg-app: #141310; --bg-canvas: #1A1915; --bg-panel: #211F1A; --bg-elev: #2A2822; --bg-hover: #322F28;
   --stroke: #38352C; --stroke-hi: #4A473C;
-  --hi: #F4F1E7; --mid: #ABA692; --lo: #726E60; --brand: #E7E0CC;
+  --hi: #F4F1E7; --mid: #CDC8B4; --lo: #A5A192; --brand: #E7E0CC;
   --gold: #F6B12A; --on-gold: #1A1408; --gold-soft: rgba(246,177,42,.09); --gold-line: rgba(246,177,42,.55);
   --s-wait: #F6B12A; --s-err: #EA5B54; --s-run: #45BCC2; --s-start: #86A2D6; --s-idle: #928C7C; --s-end: #6FA98C;
   --desk: #0F0E0B; --shadow: 0 30px 70px rgba(0,0,0,.5);
@@ -34,7 +34,7 @@
     color-scheme: light;
     --bg-app: #E8E4D8; --bg-canvas: #F2EEE3; --bg-panel: #FBF8EF; --bg-elev: #FFFDF6; --bg-hover: #EDE8D9;
     --stroke: #D8D2C0; --stroke-hi: #C9C2AD;
-    --hi: #23211A; --mid: #5C584B; --lo: #8B8676; --brand: #3B372C;
+    --hi: #23211A; --mid: #444033; --lo: #666152; --brand: #3B372C;
     --gold: #B06D00; --on-gold: #FFF8EA; --gold-soft: rgba(176,109,0,.08); --gold-line: rgba(176,109,0,.6);
     --s-wait: #B06D00; --s-err: #C6322D; --s-run: #128891; --s-start: #3E63C4; --s-idle: #6B665A; --s-end: #2F7D54;
     --desk: #DCD7C8; --shadow: 0 24px 60px rgba(60,50,20,.18);
@@ -44,7 +44,7 @@
   color-scheme: light;
   --bg-app: #E8E4D8; --bg-canvas: #F2EEE3; --bg-panel: #FBF8EF; --bg-elev: #FFFDF6; --bg-hover: #EDE8D9;
   --stroke: #D8D2C0; --stroke-hi: #C9C2AD;
-  --hi: #23211A; --mid: #5C584B; --lo: #8B8676; --brand: #3B372C;
+  --hi: #23211A; --mid: #444033; --lo: #666152; --brand: #3B372C;
   --gold: #B06D00; --on-gold: #FFF8EA; --gold-soft: rgba(176,109,0,.08); --gold-line: rgba(176,109,0,.6);
   --s-wait: #B06D00; --s-err: #C6322D; --s-run: #128891; --s-start: #3E63C4; --s-idle: #6B665A; --s-end: #2F7D54;
   --desk: #DCD7C8; --shadow: 0 24px 60px rgba(60,50,20,.18);
@@ -124,6 +124,16 @@ button { cursor: pointer; }
 .sbhead { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 12px 8px; }
 .sbhead h2 { margin: 0; font: 600 14px/1 var(--ui); }
 .sbhead span { color: var(--lo); font-size: 11px; }
+.sbclose { padding: 2px 8px; font-size: 11px; margin-left: 6px; }
+.gdlg { width: min(560px, 100%); max-height: 100%; overflow: auto; background: var(--bg-panel); border: 1px solid var(--stroke); border-radius: 10px; padding: 18px; display: grid; gap: 10px; }
+.gdlg h3 { margin: 0; font-size: 16px; }
+.gdlg label { display: flex; gap: 8px; align-items: center; }
+.gdlg .tete, .gdlg .opts { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.gdlg .ligne { border: 1px solid var(--stroke); border-radius: 8px; padding: 8px 12px; background: var(--bg-canvas, transparent); }
+.gdlg .opts { margin: 6px 0 0 24px; }
+.gdlg .opts[hidden] { display: none; }
+.gdlg small { color: var(--lo); }
+.gdlg .btn:disabled { opacity: .5; }
 .cards { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 10px 10px; }
 .sbfoot { padding: 10px; border-top: 1px solid var(--stroke); }
 .sbfoot button { width: 100%; border: 1px solid var(--stroke); background: var(--bg-panel); border-radius: 8px; padding: 9px 10px; font-weight: 600; }
@@ -493,7 +503,7 @@ button { cursor: pointer; }
       <div class="tabs" id="tabs" role="tablist" aria-label="Espaces"></div>
       <div class="menuong" id="menuOng" hidden role="menu" aria-label="Actions du cluster"></div>
       <aside class="sidebar">
-        <div class="sbhead"><h2>Sessions</h2><span id="count"></span></div>
+        <div class="sbhead"><h2>Sessions</h2><span><span id="count"></span> <button type="button" class="btn sbclose" id="btnFermer" title="Fermer plusieurs sessions d'un coup">Fermer…</button></span></div>
         <div class="cards" id="cards"></div>
         <div class="sbfoot"><button type="button" id="btnCat" aria-pressed="false" title="Ouvrir depuis le catalogue"><span class="plus">＋</span><span class="lab">Ouvrir depuis le catalogue</span></button></div>
       </aside>
@@ -551,6 +561,7 @@ button { cursor: pointer; }
 
 
     <!-- Le formulaire d'un raccourci (KoA 1.13) : il ne glisse plus à droite, il se pose au-dessus. -->
+    <div class="fdlg" id="gdlg" role="dialog" aria-modal="true" aria-label="Fermer plusieurs sessions" hidden></div>
     <div class="fdlg" id="fdlg" hidden>
       <div class="fbox" role="dialog" aria-modal="true" aria-labelledby="fTitle">
         <div class="fhead">
@@ -1143,6 +1154,7 @@ function renderSidebar() {
     }
   }
   $('#count').textContent = `${ord.length} session${ord.length > 1 ? 's' : ''}`;
+  $('#btnFermer').hidden = ord.length < 2;
   $('#btnCat').setAttribute('aria-pressed', String(view === 'catalogue'));
   renderTabs();
 }
@@ -1390,6 +1402,57 @@ function closeSession(s) {
   renderSidebar(); renderPane(); renderDock();
   toast(`Session ${s.name} fermée. « Rejouer le scénario » la fait revenir.`);
 }
+
+// ——— Fermer plusieurs sessions ———
+// Une ligne par session de la barre ; cochées d'avance, celles au repos ou terminées.
+let lot = [];
+function ouvrirLot() {
+  lot = order().map(s => ({ s, oui: (s.state === 'idle' || s.state === 'ended') && !s.attente, clore: s.cl !== 'poste' && s.state !== 'ended', arret: false }));
+  peindreLot(); $('#gdlg').hidden = false; $('#gdlg input').focus();
+}
+function fermerLot() { $('#gdlg').hidden = true; $('#btnFermer').focus(); }
+// Une distro ne s'arrête que si plus aucune session, d'aucun espace, ne l'occupe.
+const libre = d => sessions.filter(x => x.distro === d && x.state !== 'ended').every(x => lot.some(l => l.s === x && l.oui));
+function peindreLot() {
+  const n = lot.filter(l => l.oui).length, c = lot.filter(l => l.oui && l.clore).length;
+  const etat = { idle: 'Inactif', ended: 'Terminé', starting: 'Démarrage', running: 'En cours', waiting: 'Autorisation' };
+  $('#gdlg').innerHTML = `<div class="gdlg"><h3>Fermer plusieurs sessions</h3>
+    <div class="tete"><label><input type="checkbox" data-k="tout" ${n === lot.length ? 'checked' : ''}> Toutes (${lot.length})</label></div>
+    ${lot.map((l, i) => `<div class="ligne"><label><input type="checkbox" data-k="oui" data-i="${i}" ${l.oui ? 'checked' : ''}> <b>${esc(l.s.name)}</b> <small>${esc(l.s.distro)} · ${etat[l.s.state] || 'En attente'}</small></label>
+      <div class="opts" ${l.oui ? '' : 'hidden'}>${l.s.cl !== 'poste' && l.s.state !== 'ended' ? `<label><input type="checkbox" data-k="clore" data-i="${i}" ${l.clore ? 'checked' : ''}> Demander sa clôture d'abord</label>` : ''}
+      <label><input type="checkbox" data-k="arret" data-i="${i}" ${libre(l.s.distro) ? '' : 'disabled'} ${l.arret && libre(l.s.distro) ? 'checked' : ''}> ${libre(l.s.distro) ? `Arrêter « ${esc(l.s.distro)} » ensuite` : `« ${esc(l.s.distro)} » reste en marche : une autre session l'occupe`}</label></div></div>`).join('')}
+    <small>${n ? `${n - c} tout de suite, ${c} après leur clôture.` : 'Aucune session cochée.'}</small>
+    <div class="btns"><button type="button" class="btn or" data-k="go" ${n ? '' : 'disabled'}>${n > 1 ? `Fermer les ${n} sessions` : 'Fermer'}</button><button type="button" class="btn" data-k="non">Annuler</button></div></div>`;
+}
+$('#btnFermer').addEventListener('click', ouvrirLot);
+$('#gdlg').addEventListener('keydown', e => { if (e.key === 'Escape') fermerLot(); });
+$('#gdlg').addEventListener('change', e => {
+  const { k, i } = e.target.dataset, v = e.target.checked;
+  if (k === 'tout') lot.forEach(l => { l.oui = v; });
+  else if (k === 'arret') lot.filter(l => l.s.distro === lot[i].s.distro).forEach(l => { l.arret = v; });
+  else lot[i][k] = v;
+  peindreLot();
+  $(`#gdlg [data-k="${k}"]${i === undefined ? '' : `[data-i="${i}"]`}`)?.focus();
+});
+$('#gdlg').addEventListener('click', e => {
+  const k = e.target.dataset.k;
+  if (k === 'non') return fermerLot();
+  if (k !== 'go') return;
+  const pris = lot.filter(l => l.oui), arrets = new Set(pris.filter(l => l.arret && libre(l.s.distro)).map(l => l.s.distro));
+  const retirer = ls => {
+    sessions = sessions.filter(x => !ls.some(l => l.s === x));
+    ls.forEach(l => { l.s.resolve = null; });
+    if (!sessions.some(x => x.id === sel)) sel = (order()[0] || {}).id;
+    renderSidebar(); renderPane(); renderDock();
+  };
+  const tot = pris.filter(l => !l.clore), tard = pris.filter(l => l.clore);
+  const fin = arrets.size ? ` ${[...arrets].join(', ')} : arrêtée${arrets.size > 1 ? 's' : ''}.` : '';
+  fermerLot(); retirer(tot);
+  const dire = n => n > 1 ? `${n} sessions fermées.` : `${n} session fermée.`;
+  if (!tard.length) return toast(dire(tot.length) + fin);
+  toast(`${tot.length ? dire(tot.length) + ' ' : ''}${tard.length > 1 ? `${tard.length} agents closent` : '1 agent clôt'} d'abord, puis KoA ferme.`);
+  setTimeout(() => { const la = tard.filter(l => sessions.includes(l.s)); if (la.length) { retirer(la); toast(dire(la.length) + fin); } }, 3000);
+});
 
 // ——— Dock ———
 function setMin(v) {

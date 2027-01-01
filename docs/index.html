@@ -242,8 +242,15 @@ button { cursor: pointer; }
 .door { width: 32px; height: 28px; border-radius: 6px; border: 1px solid var(--stroke-hi); background: var(--bg-elev); font: 600 12px/1 var(--mono); color: var(--mid); }
 .door:hover { color: var(--hi); }
 .door.claude { color: var(--gold); border-color: var(--gold-line); background: var(--gold-soft); }
-.pstrip { padding: 6px 14px; font: 12px var(--mono); color: var(--mid); background: var(--bg-canvas); border-bottom: 1px solid var(--stroke); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pstrip { display: block; width: 100%; text-align: left; border: 0; cursor: pointer; padding: 6px 14px; font: 12px var(--mono); color: var(--mid); background: var(--bg-canvas); border-bottom: 1px solid var(--stroke); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pstrip::before { content: "› "; color: var(--gold); }
+.pstrip::after { content: "↺ Fil"; float: right; color: var(--lo); }
+.pstrip:hover { background: var(--bg-hover); }
+.gdlg details { border-top: 1px solid var(--stroke); padding: 10px 0; }
+.gdlg summary { cursor: pointer; }
+.gdlg summary b::before { content: "› "; color: var(--gold); }
+.gdlg summary span { display: block; color: var(--mid); margin-left: 16px; }
+.gdlg details p { margin: 8px 0 0 16px; padding: 10px 14px; background: var(--bg-canvas); border-radius: 8px; }
 
 .term { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px; background: var(--term-bg); color: var(--term-fg); font: 13px/1.5 var(--mono); }
 .term .l { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -510,7 +517,7 @@ button { cursor: pointer; }
       <main class="pane">
         <div class="view" id="vSession">
           <div class="phead" id="phead"></div>
-          <div class="pstrip" id="pstrip"></div>
+          <button type="button" class="pstrip" id="pstrip" title="Votre dernière demande — cliquer pour remonter le fil de la session"></button>
           <div class="term" id="term" aria-live="off"></div>
           <form class="tin" id="tform" autocomplete="off"><span>❯</span><input id="tinput" aria-label="Écrire à la session ouverte"></form>
           <div class="tstat" id="tstat"></div>
@@ -561,6 +568,7 @@ button { cursor: pointer; }
 
 
     <!-- Le formulaire d'un raccourci (KoA 1.13) : il ne glisse plus à droite, il se pose au-dessus. -->
+    <div class="fdlg" id="fildlg" role="dialog" aria-modal="true" aria-label="Fil de la session" hidden></div>
     <div class="fdlg" id="gdlg" role="dialog" aria-modal="true" aria-label="Fermer plusieurs sessions" hidden></div>
     <div class="fdlg" id="fdlg" hidden>
       <div class="fbox" role="dialog" aria-modal="true" aria-labelledby="fTitle">
@@ -1424,6 +1432,31 @@ function peindreLot() {
     <small>${n ? `${n - c} tout de suite, ${c} après leur clôture.` : 'Aucune session cochée.'}</small>
     <div class="btns"><button type="button" class="btn or" data-k="go" ${n ? '' : 'disabled'}>${n > 1 ? `Fermer les ${n} sessions` : 'Fermer'}</button><button type="button" class="btn" data-k="non">Annuler</button></div></div>`;
 }
+// Le fil de la session (KoA 1.75) : ce que vous avez dit, et ce qui a été fait, relus dans le terminal simulé.
+function filDe(s) {
+  const d = document.createElement('div'), fil = [];
+  d.innerHTML = s.lines.join('');
+  d.querySelectorAll('.prm, .msg').forEach(l => {
+    const t = l.textContent.replace(/^[>●]\s*/, '');
+    if (l.classList.contains('prm')) fil.unshift({ dit: t, fait: '' });
+    else if (fil.length) fil[0].fait = t;
+  });
+  return fil;
+}
+function ouvrirFil() {
+  const s = cur(); if (!s) return;
+  const fil = filDe(s), travaille = s.state === 'running' || s.state === 'waiting';
+  $('#fildlg').innerHTML = `<div class="gdlg"><h3>Fil de la session</h3>
+    <small>${esc(s.name)} · ${fil.length} message${fil.length > 1 ? 's' : ''}</small>
+    <div>${fil.map((m, i) => `<details ${i ? '' : 'open'}><summary><b>${esc(m.dit)}</b><span>${!i && travaille ? 'En cours… ' : ''}${esc(m.fait.split(/(?<=[.!?])\s/)[0])}</span></summary>
+      <p>${esc(m.fait || "L'agent n'a encore rien répondu.")}</p></details>`).join('') || "Vous n'avez encore rien dit dans cette conversation."}</div>
+    <div class="btns"><button type="button" class="btn">Fermer</button></div></div>`;
+  $('#fildlg').hidden = false; $('#fildlg .btn').focus();
+}
+function fermerFil() { $('#fildlg').hidden = true; $('#pstrip').focus(); }
+$('#pstrip').addEventListener('click', ouvrirFil);
+$('#fildlg').addEventListener('keydown', e => { if (e.key === 'Escape') fermerFil(); });
+$('#fildlg').addEventListener('click', e => { if (e.target.closest('.btn') || e.target.id === 'fildlg') fermerFil(); });
 $('#btnFermer').addEventListener('click', ouvrirLot);
 $('#gdlg').addEventListener('keydown', e => { if (e.key === 'Escape') fermerLot(); });
 $('#gdlg').addEventListener('change', e => {
